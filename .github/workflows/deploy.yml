@@ -39,6 +39,9 @@ jobs:
           VITE_API_URL: https://apna-gpt-backend.onrender.com/api
         run: npm run build
 
+      - name: Configure SPA fallback
+        run: cp frontend/dist/index.html frontend/dist/404.html
+
       - name: Setup Pages
         uses: actions/configure-pages@v5
 
