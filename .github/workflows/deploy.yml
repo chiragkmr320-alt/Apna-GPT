@@ -37,6 +37,7 @@ jobs:
         working-directory: frontend
         env:
           VITE_API_URL: https://apna-gpt-backend.onrender.com/api
+          VITE_GOOGLE_CLIENT_ID: YOUR_GOOGLE_CLIENT_ID
         run: npm run build
 
       - name: Configure SPA fallback
