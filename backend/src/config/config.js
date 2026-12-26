@@ -12,7 +12,8 @@ const config = {
     EMAIL_PASS: process.env.EMAIL_PASS, 
     GROQ_API_KEY:process.env.GROQ_API_KEY,
     TAVILY_URL:process.env.TAVILY_URL,
-    COHERE_API_KEY:process.env.COHERE_API_KEY
+    COHERE_API_KEY:process.env.COHERE_API_KEY,
+     GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID
 }
 
 export default config
