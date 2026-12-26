@@ -1,128 +1,146 @@
-import {registerUser, verifyEmailOTP , loginUser, resendOTP , refreshAccessToken, logoutUser, getMe ,googleLogin} from "../services/auth.service.js"
 
-export async function registerController(req, res, next){
+import {
+    registerUser,
+    verifyEmailOTP,
+    loginUser,
+    resendOTP,
+    refreshAccessToken,
+    logoutUser,
+    getMe,
+    googleLogin
+} from "../services/auth.service.js";
+
+// Production: cross-site cookie
+// Local development: same-site cookie
+const refreshCookieOptions = {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
+    maxAge: 7 * 24 * 60 * 60 * 1000,
+    path: "/"
+};
+
+export async function registerController(req, res, next) {
     try {
         const result = await registerUser(req.body);
+
         res.status(201).json({
-            success:true,
-            messaage:"registration sussessfully .please verify your email.",
-            data:result
-        })
+            success: true,
+            messaage: "registration sussessfully .please verify your email.",
+            data: result
+        });
     } catch (error) {
-        next(error)        
+        next(error);
     }
 }
 
-export async function verifyEmailController(req,res,next){
+export async function verifyEmailController(req, res, next) {
     try {
         const result = await verifyEmailOTP(req.body);
-        res.cookie("refreshToken", result.refreshToken,{
-             httpOnly: true,
-            secure: process.env.NODE_ENV === "production",
-            sameSite: "lax",
-            maxAge: 7 * 24 * 60 * 60 * 1000
-        })
+
+        res.cookie("refreshToken", result.refreshToken, refreshCookieOptions);
+
         res.status(200).json({
-            success:true,
-            message:"email is successfully verifed.",
-            data:{
-                user:result.user,
-                accessToken:result.accessToken
+            success: true,
+            message: "email is successfully verifed.",
+            data: {
+                user: result.user,
+                accessToken: result.accessToken
             }
-        })
+        });
     } catch (error) {
-        next(error)
+        next(error);
     }
 }
 
-export async function loginController(req,res,next){
+export async function loginController(req, res, next) {
     try {
         const result = await loginUser(req.body);
-        res.cookie("refreshToken", result.refreshToken,{
-             httpOnly: true,
-            secure: process.env.NODE_ENV === "production",
-            sameSite: "lax",
-            maxAge: 7 * 24 * 60 * 60 * 1000
-        })
+
+        res.cookie("refreshToken", result.refreshToken, refreshCookieOptions);
+
         res.status(200).json({
-            success:true,
-            message:"login successfully .",
-            data:{
-                user:result.user,
-                accessToken:result.accessToken
+            success: true,
+            message: "login successfully.",
+            data: {
+                user: result.user,
+                accessToken: result.accessToken
             }
-        })
+        });
     } catch (error) {
-        next(error)
+        next(error);
     }
 }
 
-export async function resendController(req, res, next){
+export async function resendController(req, res, next) {
     try {
         const result = await resendOTP(req.body);
+
         res.status(200).json({
-            success:true,
-            messaage:result.message,
-            data:{
-                data:result.otp
+            success: true,
+            messaage: result.message,
+            data: {
+                data: result.otp
             }
-        })
+        });
     } catch (error) {
-        next(error)        
+        next(error);
     }
 }
 
-export async function refreshTokenController(req,res,next){
+export async function refreshTokenController(req, res, next) {
     try {
-        const refreshToken = req.cookies.refreshToken
+        const refreshToken = req.cookies.refreshToken;
+
         const result = await refreshAccessToken(refreshToken);
-        res.cookie("refreshToken", result.refreshToken,{
-             httpOnly: true,
-            secure: process.env.NODE_ENV === "production",
-            sameSite: "lax",
-            maxAge: 7 * 24 * 60 * 60 * 1000
-        })
+
+        res.cookie("refreshToken", result.refreshToken, refreshCookieOptions);
+
         res.status(200).json({
-            success:true,
-            message:"access Token refreshed sussesfully.",
-            data:{
-                accessToken:result.accessToken
+            success: true,
+            message: "access Token refreshed successfully.",
+            data: {
+                accessToken: result.accessToken
             }
-        })
+        });
     } catch (error) {
-        next(error)
+        next(error);
     }
 }
 
-export async function getMeController(req,res,next){
+export async function getMeController(req, res, next) {
     try {
-        const user = await getMe(req.user.userId)
+        const user = await getMe(req.user.userId);
+
         return res.status(200).json({
-            success:true,
-            messaage:"User details fetched successfully",
-            data:{
+            success: true,
+            messaage: "User details fetched successfully",
+            data: {
                 user
             }
-        })
+        });
     } catch (error) {
-        next(error)
+        next(error);
     }
 }
 
-export async function logoutController(req,res,next){
-    try{
+export async function logoutController(req, res, next) {
+    try {
         await logoutUser(req.user.userId);
-        res.clearCookie("refreshToken",{
-             httpOnly: true,
+
+        res.clearCookie("refreshToken", {
+            httpOnly: true,
             secure: process.env.NODE_ENV === "production",
-            sameSite: "lax"
+            sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
+            path: "/"
         });
+
         res.status(200).json({
-            success:true,
-            message:"logout successfull"
-        })
-    }catch(error){
-        next(error)
+            success: true,
+            message: "logout successful"
+        });
+    } catch (error) {
+        next(error);
     }
 }
 
@@ -130,12 +148,7 @@ export async function googleLoginController(req, res, next) {
     try {
         const result = await googleLogin(req.body.credential);
 
-        res.cookie("refreshToken", result.refreshToken, {
-            httpOnly: true,
-            secure: process.env.NODE_ENV === "production",
-            sameSite: "lax",
-            maxAge: 7 * 24 * 60 * 60 * 1000
-        });
+        res.cookie("refreshToken", result.refreshToken, refreshCookieOptions);
 
         res.status(200).json({
             success: true,
