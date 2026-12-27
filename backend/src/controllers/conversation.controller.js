@@ -63,17 +63,28 @@ export const handleMessage = async (req, res, next) => {
         }
 
         // Step 3: Fetch conversation history
-        const message = (await findMessageByConversation(conversation._id))
-            .map((msg) => {
-                if (msg.role === "user") {
-                    return new HumanMessage(msg.content);
-                } else if (msg.role === "assistant") {
-                    return new AIMessage(msg.content);
-                }
+        // Step 3: Fetch limited conversation history
+const allMessages = await findMessageByConversation(conversation._id);
 
-                return null;
-            })
-            .filter(Boolean);
+// Keep only the latest 6 messages
+const recentMessages = allMessages.slice(-6);
+
+const message = recentMessages
+    .map((msg) => {
+        // Limit individual message content
+        const content = String(msg.content || "").slice(-1200);
+
+        if (msg.role === "user") {
+            return new HumanMessage(content);
+        }
+
+        if (msg.role === "assistant") {
+            return new AIMessage(content);
+        }
+
+        return null;
+    })
+    .filter(Boolean);
 
         // Step 4: Prepare attachment metadata
         const selectedIds = new Set(
@@ -217,23 +228,35 @@ export const handleMessage = async (req, res, next) => {
         res.end();
 
     } catch (error) {
-        console.error("HANDLE MESSAGE ERROR:", error);
+    console.error("HANDLE MESSAGE ERROR:", error);
 
-        if (res.headersSent) {
-            if (!res.writableEnded) {
-                res.write(`data: ${JSON.stringify({
-                    error: "Something went wrong while generating the response."
-                })}\n\n`);
+    const errorMessage =
+        error?.message ||
+        error?.cause?.message ||
+        "";
 
-                res.end();
-            }
+    const isRateLimit =
+        error?.code === "rate_limit_exceeded" ||
+        errorMessage.includes("rate_limit_exceeded") ||
+        errorMessage.includes("Rate limit reached");
 
-            return;
+    if (res.headersSent) {
+        if (!res.writableEnded) {
+            res.write(`data: ${JSON.stringify({
+                error: isRateLimit
+                    ? "AI request limit reached. Please wait a few seconds and try again."
+                    : "Something went wrong while generating the response."
+            })}\n\n`);
+
+            res.end();
         }
 
-        next(error);
+        return;
     }
-};
+
+    next(error);
+}
+}
 
 
 export const getAllConversations = async (req, res) => {
